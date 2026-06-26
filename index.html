@@ -1,0 +1,1404 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Инженерный мониторинг ЖКХ</title>
+  <style>
+    :root {
+      --bg: #edf0f2;
+      --surface: #fbfcfc;
+      --panel: #f3f6f7;
+      --line: #c9d2d6;
+      --text: #1e272b;
+      --muted: #68777d;
+      --graphite: #27333a;
+      --cyan: #177da0;
+      --green: #2f8f63;
+      --amber: #d49a16;
+      --orange: #c96a35;
+      --red: #bd4040;
+      --shadow: 0 10px 24px rgba(35, 50, 56, .11);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button,
+    input,
+    select,
+    textarea { font: inherit; }
+
+    button,
+    .clickable { cursor: pointer; }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--graphite);
+      border-bottom: 4px solid #f0bd3d;
+      box-shadow: 0 7px 18px rgba(28, 43, 49, .18);
+    }
+
+    .top-inner {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 22px;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 265px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: #f0bd3d;
+      color: #204039;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .brand strong {
+      display: block;
+      font-size: 17px;
+      line-height: 1.2;
+      color: #fff;
+    }
+
+    .brand span {
+      color: #c9d5d8;
+      font-size: 12px;
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .tabs button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #d6e0e2;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 7px;
+    }
+
+    .tabs button:hover {
+      border-color: rgba(240, 189, 61, .55);
+      background: rgba(255,255,255,.07);
+    }
+
+    .tabs .active {
+      color: #182329;
+      border-color: #f0bd3d;
+      background: #f0bd3d;
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid #9ba9ae;
+      background: #34444c;
+      color: #fff;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 7px;
+    }
+
+    .btn:hover { filter: brightness(1.06); }
+
+    .btn.primary {
+      border-color: #f0bd3d;
+      background: #f0bd3d;
+      color: #182329;
+      font-weight: 700;
+    }
+
+    .btn.light {
+      background: #fff;
+      color: var(--graphite);
+      border-color: var(--line);
+    }
+
+    .btn.danger {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
+    main {
+      max-width: 1500px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 22px 24px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .status-line {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: end;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .title p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .shift {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      border: 1px solid #b9c5c9;
+      background: #fff;
+      border-radius: 999px;
+      min-height: 34px;
+      padding: 7px 11px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .pill b { color: var(--cyan); }
+
+    .view { display: none; }
+    .view.active { display: grid; gap: 14px; }
+
+    .board {
+      display: grid;
+      grid-template-columns: 330px minmax(560px, 1fr) 320px;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(360px, .75fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .panel-head {
+      min-height: 58px;
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+      background: #f7f9f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0;
+    }
+
+    .panel-head span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .panel-body {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .object-tools,
+    .filter-line {
+      padding: 12px 14px;
+      display: grid;
+      gap: 10px;
+      border-bottom: 1px solid var(--line);
+      background: #e9eef0;
+    }
+
+    .filter-line {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      align-items: center;
+    }
+
+    .object-tools input,
+    .object-tools select,
+    .map-tools select,
+    .filter-line input,
+    .filter-line select,
+    .form-grid input,
+    .form-grid select,
+    .form-grid textarea {
+      width: 100%;
+      min-height: 39px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--text);
+      padding: 0 10px;
+    }
+
+    .form-grid textarea {
+      min-height: 86px;
+      padding: 9px 10px;
+      resize: vertical;
+    }
+
+    .object-list {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      max-height: 560px;
+      overflow: auto;
+    }
+
+    .house {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+      background: #fff;
+      text-align: left;
+      color: inherit;
+    }
+
+    .house.current,
+    .house:hover {
+      border-color: var(--cyan);
+      background: #eef7fa;
+    }
+
+    .house strong { font-size: 14px; }
+
+    .house small {
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .house-data {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .house-data span {
+      background: #eef2f4;
+      border-radius: 7px;
+      padding: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .house-data b {
+      display: block;
+      color: var(--text);
+      font-size: 16px;
+      margin-bottom: 1px;
+    }
+
+    .map-card {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      overflow: hidden;
+    }
+
+    .map-tools {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      background: #fff;
+    }
+
+    .map-action {
+      border: 0;
+      border-radius: 7px;
+      min-width: 42px;
+      background: var(--cyan);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .map-area {
+      padding: 16px;
+      background: #e6ecef;
+      display: grid;
+      gap: 12px;
+    }
+
+    .floor {
+      position: relative;
+      min-height: 430px;
+      border-radius: 8px;
+      border: 1px solid #b8c9c4;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(23, 125, 160, .11) 1px, transparent 1px) 0 0 / 42px 42px,
+        linear-gradient(rgba(23, 125, 160, .11) 1px, transparent 1px) 0 0 / 42px 42px,
+        #ffffff;
+    }
+
+    .room {
+      position: absolute;
+      border: 2px solid #6b817b;
+      background: rgba(255,255,255,.72);
+    }
+
+    .room span {
+      position: absolute;
+      left: 9px;
+      top: 8px;
+      color: var(--muted);
+      background: rgba(255,255,255,.82);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 12px;
+    }
+
+    .r1 { left: 6%; top: 10%; width: 32%; height: 34%; }
+    .r2 { left: 38%; top: 10%; width: 24%; height: 34%; border-left: 0; }
+    .r3 { left: 62%; top: 10%; width: 31%; height: 34%; border-left: 0; }
+    .r4 { left: 6%; top: 48%; width: 29%; height: 34%; }
+    .r5 { left: 35%; top: 48%; width: 28%; height: 34%; border-left: 0; }
+    .r6 { left: 63%; top: 48%; width: 30%; height: 34%; border-left: 0; }
+
+    .corridor {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 42%;
+      height: 12%;
+      border: 2px solid #6b817b;
+      background: #edf2f4;
+    }
+
+    .pipe {
+      position: absolute;
+      border-radius: 12px;
+      opacity: .88;
+    }
+
+    .pipe.h { left: 9%; right: 10%; top: 49%; height: 6px; background: var(--cyan); }
+    .pipe.v1 { left: 23%; top: 20%; bottom: 15%; width: 6px; background: var(--cyan); }
+    .pipe.v2 { left: 54%; top: 18%; bottom: 13%; width: 6px; background: var(--orange); }
+    .pipe.v3 { left: 80%; top: 19%; bottom: 15%; width: 6px; background: var(--green); }
+
+    .marker {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 6px 16px rgba(0,0,0,.25);
+    }
+
+    .marker::after {
+      content: attr(data-label);
+      position: absolute;
+      left: 22px;
+      top: -8px;
+      white-space: nowrap;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+
+    .ok { background: #2f9e44; }
+    .warn { background: var(--amber); }
+    .repair { background: var(--orange); }
+    .bad { background: var(--red); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .inspector {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+    }
+
+    .asset {
+      padding: 14px;
+      display: grid;
+      gap: 13px;
+    }
+
+    .asset h3 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .asset p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      width: fit-content;
+      border-radius: 999px;
+      background: #fff3e9;
+      color: var(--orange);
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+
+    .badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge.green { background: #e8f6ed; color: var(--green); }
+    .badge.red { background: #faeaea; color: var(--red); }
+    .badge.cyan { background: #e9f5f9; color: var(--cyan); }
+
+    .field-grid {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      display: grid;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .field {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 8px;
+    }
+
+    .field span { color: var(--muted); }
+
+    .asset-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .queue {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .task {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+      display: grid;
+      gap: 4px;
+    }
+
+    .task strong { font-size: 13px; }
+    .task small { color: var(--muted); line-height: 1.35; }
+
+    .bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    .summary {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 116px;
+      display: grid;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary strong { font-size: 15px; }
+
+    .summary p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .progress {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2ebe8;
+      overflow: hidden;
+    }
+
+    .progress i {
+      display: block;
+      height: 100%;
+      background: var(--cyan);
+      border-radius: inherit;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+
+    .table th,
+    .table td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      vertical-align: top;
+    }
+
+    .table th {
+      background: #eef2f4;
+      color: #43525a;
+      font-weight: 700;
+    }
+
+    .table tr:last-child td { border-bottom: 0; }
+
+    .table tr:hover td { background: #f8fbfc; }
+
+    .mini-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .mini-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 11px;
+      display: grid;
+      gap: 5px;
+    }
+
+    .mini-item strong { font-size: 14px; }
+    .mini-item span { color: var(--muted); font-size: 13px; line-height: 1.35; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .form-grid label {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .form-grid .wide { grid-column: 1 / -1; }
+
+    .form-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 50;
+      min-width: 260px;
+      border-radius: 8px;
+      background: var(--graphite);
+      color: #fff;
+      padding: 12px 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.22);
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: .18s ease;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 1100px) {
+      .board { grid-template-columns: 300px 1fr; }
+      .inspector { grid-column: 1 / -1; }
+      .bottom,
+      .grid-3,
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .top-inner,
+      .status-line,
+      .board,
+      .map-tools,
+      .filter-line,
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .tabs,
+      .top-actions,
+      .shift { justify-content: flex-start; }
+      .floor { min-height: 340px; }
+      .brand { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="top-inner">
+        <div class="brand">
+          <div class="brand-mark">ЖКХ</div>
+          <div>
+            <strong>Инженерный мониторинг ЖКХ</strong>
+            <span>диспетчерский контур эксплуатации</span>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Разделы">
+          <button class="active" data-view="dashboard">Карта смены</button>
+          <button data-view="plans">Планы</button>
+          <button data-view="repair">Ремонт</button>
+          <button data-view="logs">Журналы</button>
+          <button data-view="reports">Отчеты</button>
+        </nav>
+        <div class="top-actions">
+          <button class="btn" id="refreshBtn">Обновить</button>
+          <button class="btn primary" id="quickAddBtn">Создать запись</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="status-line">
+        <div class="title">
+          <h1 id="pageTitle">Диспетчерская панель внутридомовых систем</h1>
+          <p id="pageLead">Воронеж, участок N 4: состояние узлов, план обхода и очередь ремонта.</p>
+        </div>
+        <div class="shift">
+          <span class="pill"><b id="housesCount">47</b> домов</span>
+          <span class="pill"><b id="assetsCount">8742</b> элемента</span>
+          <span class="pill"><b id="repairPercent">14,8%</b> ремонт</span>
+          <span class="pill"><b id="walkPercent">72%</b> обход смены</span>
+        </div>
+      </section>
+
+      <section class="view active" id="view-dashboard">
+        <section class="board">
+          <aside class="panel">
+            <div class="panel-head">
+              <h2>Выбор объекта</h2>
+              <span>адрес и этаж</span>
+            </div>
+            <div class="object-tools">
+              <input id="houseSearch" value="Ленина" aria-label="Поиск по адресу">
+              <select id="floorSelect" aria-label="Этаж">
+                <option>Подъезд 2, этаж 1</option>
+                <option>Подъезд 2, этаж 2</option>
+                <option>Подвал</option>
+              </select>
+            </div>
+            <div class="object-list" id="houseList"></div>
+          </aside>
+
+          <section class="panel map-card">
+            <div class="panel-head">
+              <h2 id="mapTitle">Поэтажный план: подъезд 2, этаж 1</h2>
+              <span>координатная привязка Point/SRID 3857</span>
+            </div>
+            <div class="map-tools">
+              <select id="systemFilter" aria-label="Система">
+                <option value="all">Все инженерные системы</option>
+                <option value="ХВС">ХВС и ГВС</option>
+                <option value="Отопление">Отопление</option>
+                <option value="Водоотведение">Водоотведение</option>
+              </select>
+              <select id="stateFilter" aria-label="Состояние">
+                <option value="all">Все состояния</option>
+                <option value="ok">Исправно</option>
+                <option value="warn">Профилактика</option>
+                <option value="repair">Ремонт</option>
+                <option value="bad">Замена</option>
+              </select>
+              <button class="map-action" id="filterBtn" title="Применить фильтр">ОК</button>
+            </div>
+            <div class="map-area">
+              <div class="floor" role="img" aria-label="План этажа с маркерами оборудования">
+                <div class="room r1"><span>кв. 1</span></div>
+                <div class="room r2"><span>лестница</span></div>
+                <div class="room r3"><span>кв. 2</span></div>
+                <div class="room r4"><span>кв. 3</span></div>
+                <div class="room r5"><span>тех. зона</span></div>
+                <div class="room r6"><span>кв. 4</span></div>
+                <div class="corridor"></div>
+                <div class="pipe h"></div>
+                <div class="pipe v1"></div>
+                <div class="pipe v2"></div>
+                <div class="pipe v3"></div>
+                <div id="markerLayer"></div>
+              </div>
+              <div class="legend">
+                <span><i class="dot ok"></i> исправно</span>
+                <span><i class="dot warn"></i> профилактика</span>
+                <span><i class="dot repair"></i> ремонт</span>
+                <span><i class="dot bad"></i> замена</span>
+              </div>
+            </div>
+          </section>
+
+          <aside class="panel inspector">
+            <div class="panel-head">
+              <h2>Инспектор объекта</h2>
+              <span id="assetMarker">маркер КШ-12</span>
+            </div>
+            <div class="asset" id="assetInspector"></div>
+          </aside>
+        </section>
+
+        <section class="bottom">
+          <article class="summary">
+            <strong>Ход обхода</strong>
+            <p>Инженер проверил 72% элементов по выбранному дому. Остались объекты на этажах 1-3.</p>
+            <div class="progress"><i style="width:72%"></i></div>
+          </article>
+          <article class="summary">
+            <strong>Очередь ремонта</strong>
+            <p>В работе 11 элементов, из них 4 требуют срочной замены до конца недели.</p>
+            <div class="progress"><i style="width:58%; background: var(--orange)"></i></div>
+          </article>
+          <article class="summary">
+            <strong>Отчетность</strong>
+            <p>Дефектная ведомость и ведомость оборудования по дому готовы к экспорту в PDF и XLSX.</p>
+            <div class="progress"><i style="width:96%; background: var(--green)"></i></div>
+          </article>
+        </section>
+      </section>
+
+      <section class="view" id="view-plans">
+        <div class="grid-2">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Планы помещений и оборудование</h2>
+              <span>кликайте строку, чтобы открыть карточку</span>
+            </div>
+            <div class="filter-line">
+              <input id="assetSearch" placeholder="Поиск по инвентарному номеру или названию">
+              <select id="assetSystemFilter">
+                <option value="all">Все системы</option>
+                <option value="ХВС">ХВС</option>
+                <option value="Отопление">Отопление</option>
+                <option value="Водоотведение">Водоотведение</option>
+              </select>
+              <select id="assetStatusFilter">
+                <option value="all">Все состояния</option>
+                <option value="Исправно">Исправно</option>
+                <option value="Профилактика">Профилактика</option>
+                <option value="Требует ремонта">Требует ремонта</option>
+                <option value="Требует замены">Требует замены</option>
+              </select>
+              <button class="btn primary" id="addAssetTopBtn">Добавить</button>
+            </div>
+            <div class="panel-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Инв. номер</th>
+                    <th>Оборудование</th>
+                    <th>Адрес</th>
+                    <th>Система</th>
+                    <th>Состояние</th>
+                  </tr>
+                </thead>
+                <tbody id="assetTable"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <aside class="panel">
+            <div class="panel-head">
+              <h2>Добавление оборудования</h2>
+              <span>запись появится в таблице</span>
+            </div>
+            <form class="panel-body form-grid" id="assetForm">
+              <label>Наименование
+                <input name="name" value="Манометр">
+              </label>
+              <label>Инвентарный номер
+                <input name="code" value="Л15-П2-1Э-МН-18">
+              </label>
+              <label>Адрес
+                <input name="address" value="ул. Ленина, д. 15">
+              </label>
+              <label>Система
+                <select name="system">
+                  <option>ХВС</option>
+                  <option>Отопление</option>
+                  <option>Водоотведение</option>
+                </select>
+              </label>
+              <label>Состояние
+                <select name="status">
+                  <option>Исправно</option>
+                  <option>Профилактика</option>
+                  <option>Требует ремонта</option>
+                  <option>Требует замены</option>
+                </select>
+              </label>
+              <label>Расположение
+                <input name="location" value="Подъезд 2, этаж 1">
+              </label>
+              <label class="wide">Описание
+                <textarea name="description">Установлен на вводе холодного водоснабжения, поверка до 2027 года.</textarea>
+              </label>
+              <div class="form-actions">
+                <button type="reset" class="btn light">Очистить</button>
+                <button type="submit" class="btn primary">Добавить оборудование</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-repair">
+        <div class="grid-2">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Очередь ремонтных работ</h2>
+              <span id="repairCountLabel">активные заявки</span>
+            </div>
+            <div class="panel-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>N</th>
+                    <th>Оборудование</th>
+                    <th>Работа</th>
+                    <th>Срок</th>
+                    <th>Ответственный</th>
+                    <th>Статус</th>
+                  </tr>
+                </thead>
+                <tbody id="repairTable"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <aside class="panel">
+            <div class="panel-head">
+              <h2>Новая заявка</h2>
+              <span>для ремонтной бригады</span>
+            </div>
+            <form class="panel-body form-grid" id="repairForm">
+              <label>Оборудование
+                <input name="asset" value="Кран шаровый КШ-12">
+              </label>
+              <label>Срок
+                <input name="date" value="18.03.2024">
+              </label>
+              <label>Ответственный
+                <input name="worker" value="Иванов П.С.">
+              </label>
+              <label>Статус
+                <select name="status">
+                  <option>Назначено</option>
+                  <option>В работе</option>
+                  <option>Ожидает материалов</option>
+                </select>
+              </label>
+              <label class="wide">Описание работ
+                <textarea name="work">Заменить уплотнение, проверить герметичность соединения после пуска воды.</textarea>
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn primary">Добавить заявку</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-logs">
+        <div class="grid-2">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Журнал осмотров</h2>
+              <span>история действий инженеров</span>
+            </div>
+            <div class="panel-body">
+              <div class="mini-list" id="logList"></div>
+            </div>
+          </section>
+
+          <aside class="panel">
+            <div class="panel-head">
+              <h2>Добавить запись</h2>
+              <span>сохраняется на странице до перезагрузки</span>
+            </div>
+            <form class="panel-body form-grid" id="logForm">
+              <label>Дата и время
+                <input name="time" value="14.03.2024, 16:20">
+              </label>
+              <label>Исполнитель
+                <input name="author" value="Петров А.Н.">
+              </label>
+              <label class="wide">Событие
+                <textarea name="text">Проведен контрольный обход первого этажа, замечаний по новым узлам не выявлено.</textarea>
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn primary">Добавить в журнал</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-reports">
+        <div class="grid-3">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Дефектная ведомость</h2>
+              <span>PDF</span>
+            </div>
+            <div class="panel-body">
+              <p>Формируется по выбранному дому и включает элементы со статусами "ремонт" и "замена".</p>
+              <div class="mini-item">
+                <strong>Последний отчет</strong>
+                <span>ул. Ленина, д. 15, подъезд 2. Подготовлен 14.03.2024 в 15:40.</span>
+              </div>
+              <button class="btn primary reportBtn">Сформировать</button>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Ведомость оборудования</h2>
+              <span>XLSX</span>
+            </div>
+            <div class="panel-body">
+              <p>Содержит инвентарные номера, адреса, материалы, сроки службы и текущее состояние.</p>
+              <div class="mini-item">
+                <strong>Записей в выгрузке</strong>
+                <span id="reportAssetsCount">8742 элемента по 47 домам участка.</span>
+              </div>
+              <button class="btn primary reportBtn">Сформировать</button>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>План ремонта</h2>
+              <span>DOCX</span>
+            </div>
+            <div class="panel-body">
+              <p>Собирает заявки по срокам, ответственным и приоритетам для передачи в управляющую компанию.</p>
+              <div class="mini-item">
+                <strong>Ближайший срок</strong>
+                <span>18.03.2024: замена уплотнения на КШ-12 и ревизия стояка отопления.</span>
+              </div>
+              <button class="btn primary reportBtn">Сформировать</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Готово</div>
+
+  <script>
+    const houses = [
+      { address: "ул. Ленина, д. 15", cad: "36:34:0102001:123", series: "1-447С-26", year: 1985, floors: 9, entrances: 4 },
+      { address: "ул. Советская, д. 8", cad: "36:34:0101804:088", series: "1-464А", year: 1978, floors: 5, entrances: 3 },
+      { address: "пр-т Революции, д. 42", cad: "36:34:0203002:512", series: "II-18", year: 1991, floors: 10, entrances: 6 },
+      { address: "ул. Кольцовская, д. 31", cad: "36:34:0102205:310", series: "индивидуальный", year: 2004, floors: 12, entrances: 2 }
+    ];
+
+    const assets = [
+      { id: 1, code: "Л15-П2-1Э-СТ-05", name: "Стояк холодного водоснабжения", system: "ХВС", status: "Исправно", marker: "СТ-05", state: "ok", address: "ул. Ленина, д. 15", location: "Подъезд 2, этаж 1", material: "сталь", diameter: "32 мм", life: "6,4 года", x: 23, y: 49, description: "Следов коррозии и протечек при осмотре не обнаружено." },
+      { id: 2, code: "Л15-П2-1Э-Ф-12", name: "Фильтр грубой очистки", system: "ХВС", status: "Профилактика", marker: "Ф-12", state: "warn", address: "ул. Ленина, д. 15", location: "Подъезд 2, этаж 1", material: "латунь", diameter: "20 мм", life: "2,1 года", x: 38, y: 49, description: "Требуется плановая промывка сетчатого фильтра." },
+      { id: 3, code: "Л15-П2-1Э-КШ-12", name: "Кран шаровый", system: "ХВС", status: "Требует ремонта", marker: "КШ-12", state: "repair", address: "ул. Ленина, д. 15", location: "Подъезд 2, этаж 1", material: "латунь", diameter: "20 мм", life: "1,2 года", x: 54, y: 49, description: "Обнаружено подтекание по штоку, требуется замена уплотнения." },
+      { id: 4, code: "Л15-П2-1Э-ПУ-03", name: "Прибор учета воды", system: "ХВС", status: "Требует замены", marker: "ПУ-03", state: "bad", address: "ул. Ленина, д. 15", location: "Подъезд 2, этаж 1", material: "композит", diameter: "15 мм", life: "7,8 года", x: 80, y: 49, description: "Истек межповерочный интервал, необходима замена прибора учета." },
+      { id: 5, code: "Л15-П2-1Э-ВК-07", name: "Вентиль отопления", system: "Отопление", status: "Исправно", marker: "ВК-07", state: "ok", address: "ул. Ленина, д. 15", location: "Квартира 2", material: "чугун", diameter: "25 мм", life: "4,3 года", x: 71, y: 29, description: "Узел работает штатно, температура теплоносителя в норме." }
+    ];
+
+    const repairs = [
+      { no: "R-102", asset: "Кран шаровый КШ-12", work: "Замена уплотнения и проверка герметичности", date: "18.03.2024", worker: "Иванов П.С.", status: "В работе" },
+      { no: "R-103", asset: "Прибор учета ПУ-03", work: "Замена прибора учета и опломбировка", date: "20.03.2024", worker: "Сидоров М.И.", status: "Ожидает материалов" },
+      { no: "R-104", asset: "Фильтр Ф-12", work: "Промывка фильтра грубой очистки", date: "15.03.2024", worker: "Петров А.Н.", status: "Назначено" }
+    ];
+
+    const logs = [
+      { time: "14.03.2024, 09:15", author: "Петров А.Н.", text: "Выполнен обход подъезда 2, проверены узлы ХВС на первом этаже." },
+      { time: "14.03.2024, 10:40", author: "Иванов П.С.", text: "По крану КШ-12 зафиксировано подтекание, создана ремонтная заявка R-102." },
+      { time: "14.03.2024, 12:05", author: "Сидоров М.И.", text: "Проверен прибор учета ПУ-03, подтверждена необходимость замены." }
+    ];
+
+    let selectedHouse = 0;
+    let selectedAsset = 2;
+
+    const views = {
+      dashboard: ["Диспетчерская панель внутридомовых систем", "Воронеж, участок N 4: состояние узлов, план обхода и очередь ремонта."],
+      plans: ["Планы помещений и оборудование", "Инвентаризация элементов, поиск по системам и добавление новых объектов."],
+      repair: ["Ремонтные работы", "Очередь заявок, сроки исполнения и ответственные специалисты."],
+      logs: ["Журнал эксплуатации", "История осмотров, замечаний и действий инженерной службы."],
+      reports: ["Отчетные формы", "Подготовка дефектной ведомости, ведомости оборудования и плана ремонта."]
+    };
+
+    function showToast(text) {
+      const toast = document.getElementById("toast");
+      toast.textContent = text;
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function setView(name, updateHash = true) {
+      if (!views[name]) name = "dashboard";
+      document.querySelectorAll(".tabs button").forEach(button => button.classList.toggle("active", button.dataset.view === name));
+      document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === `view-${name}`));
+      document.getElementById("pageTitle").textContent = views[name][0];
+      document.getElementById("pageLead").textContent = views[name][1];
+      if (updateHash && window.location.hash !== `#${name}`) {
+        history.replaceState(null, "", `#${name}`);
+      }
+    }
+
+    function renderHouses() {
+      const search = document.getElementById("houseSearch").value.toLowerCase();
+      const container = document.getElementById("houseList");
+      container.innerHTML = "";
+      houses
+        .map((house, index) => ({ house, index }))
+        .filter(item => item.house.address.toLowerCase().includes(search))
+        .forEach(({ house, index }) => {
+          const button = document.createElement("button");
+          button.className = `house clickable${index === selectedHouse ? " current" : ""}`;
+          button.innerHTML = `
+            <strong>${house.address}</strong>
+            <small>Кадастровый номер ${house.cad}, серия здания ${house.series}</small>
+            <div class="house-data">
+              <span><b>${house.year}</b>год</span>
+              <span><b>${house.floors}</b>этажей</span>
+              <span><b>${house.entrances}</b>подъезда</span>
+            </div>`;
+          button.addEventListener("click", () => {
+            selectedHouse = index;
+            renderHouses();
+            showToast(`Открыт объект: ${house.address}`);
+          });
+          container.appendChild(button);
+        });
+    }
+
+    function assetBadgeClass(asset) {
+      if (asset.state === "ok") return "green";
+      if (asset.state === "bad") return "red";
+      if (asset.state === "warn") return "cyan";
+      return "";
+    }
+
+    function renderMarkers() {
+      const layer = document.getElementById("markerLayer");
+      const system = document.getElementById("systemFilter").value;
+      const state = document.getElementById("stateFilter").value;
+      layer.innerHTML = "";
+      assets
+        .filter(asset => system === "all" || asset.system === system)
+        .filter(asset => state === "all" || asset.state === state)
+        .forEach(asset => {
+          const marker = document.createElement("button");
+          marker.className = `marker ${asset.state}`;
+          marker.style.left = `${asset.x}%`;
+          marker.style.top = `${asset.y}%`;
+          marker.dataset.label = asset.marker;
+          marker.title = `${asset.name}: ${asset.status}`;
+          marker.addEventListener("click", () => {
+            selectedAsset = assets.findIndex(item => item.id === asset.id);
+            renderInspector();
+            showToast(`Открыта карточка: ${asset.marker}`);
+          });
+          layer.appendChild(marker);
+        });
+    }
+
+    function renderInspector() {
+      const asset = assets[selectedAsset] || assets[0];
+      document.getElementById("assetMarker").textContent = `маркер ${asset.marker}`;
+      document.getElementById("assetInspector").innerHTML = `
+        <div>
+          <h3>${asset.name}</h3>
+          <span class="badge ${assetBadgeClass(asset)}">${asset.status}</span>
+        </div>
+        <p>${asset.address}, ${asset.location}. ${asset.description}</p>
+        <div class="field-grid">
+          <div class="field"><span>Инв. номер</span><b>${asset.code}</b></div>
+          <div class="field"><span>Система</span><b>${asset.system}</b></div>
+          <div class="field"><span>Материал</span><b>${asset.material}</b></div>
+          <div class="field"><span>Диаметр</span><b>${asset.diameter}</b></div>
+          <div class="field"><span>Срок службы</span><b>${asset.life}</b></div>
+        </div>
+        <div class="asset-actions">
+          <button class="btn primary" id="makeRepairBtn">В ремонт</button>
+          <button class="btn" id="openHistoryBtn">История</button>
+        </div>
+        <div class="queue">
+          <div class="task">
+            <strong>12.03.2024, дефектная ведомость</strong>
+            <small>Зафиксировано текущее состояние: ${asset.status.toLowerCase()}.</small>
+          </div>
+          <div class="task">
+            <strong>10.03.2024, осмотр</strong>
+            <small>Проведен плановый осмотр элемента ${asset.marker}.</small>
+          </div>
+        </div>`;
+      document.getElementById("makeRepairBtn").addEventListener("click", () => {
+        setView("repair");
+        document.querySelector("#repairForm [name='asset']").value = `${asset.name} ${asset.marker}`;
+      });
+      document.getElementById("openHistoryBtn").addEventListener("click", () => setView("logs"));
+    }
+
+    function renderAssetTable() {
+      const text = document.getElementById("assetSearch").value.toLowerCase();
+      const system = document.getElementById("assetSystemFilter").value;
+      const status = document.getElementById("assetStatusFilter").value;
+      const body = document.getElementById("assetTable");
+      body.innerHTML = "";
+      assets
+        .filter(asset => asset.code.toLowerCase().includes(text) || asset.name.toLowerCase().includes(text) || asset.address.toLowerCase().includes(text))
+        .filter(asset => system === "all" || asset.system === system)
+        .filter(asset => status === "all" || asset.status === status)
+        .forEach(asset => {
+          const row = document.createElement("tr");
+          row.className = "clickable";
+          row.innerHTML = `
+            <td>${asset.code}</td>
+            <td><b>${asset.name}</b><br><span>${asset.location}</span></td>
+            <td>${asset.address}</td>
+            <td>${asset.system}</td>
+            <td>${asset.status}</td>`;
+          row.addEventListener("click", () => {
+            selectedAsset = assets.findIndex(item => item.id === asset.id);
+            setView("dashboard");
+            renderInspector();
+            showToast(`Открыт элемент: ${asset.code}`);
+          });
+          body.appendChild(row);
+        });
+      document.getElementById("reportAssetsCount").textContent = `${8742 + Math.max(0, assets.length - 5)} элемента по 47 домам участка.`;
+    }
+
+    function renderRepairs() {
+      const body = document.getElementById("repairTable");
+      body.innerHTML = "";
+      repairs.forEach(item => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${item.no}</td>
+          <td>${item.asset}</td>
+          <td>${item.work}</td>
+          <td>${item.date}</td>
+          <td>${item.worker}</td>
+          <td>${item.status}</td>`;
+        body.appendChild(row);
+      });
+      document.getElementById("repairCountLabel").textContent = `${repairs.length} активные заявки`;
+    }
+
+    function renderLogs() {
+      const list = document.getElementById("logList");
+      list.innerHTML = "";
+      logs.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "mini-item";
+        card.innerHTML = `<strong>${item.time} - ${item.author}</strong><span>${item.text}</span>`;
+        list.appendChild(card);
+      });
+    }
+
+    function initForms() {
+      document.getElementById("assetForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+        assets.push({
+          id: Date.now(),
+          code: data.code,
+          name: data.name,
+          system: data.system,
+          status: data.status,
+          marker: data.code.split("-").slice(-2).join("-") || "Новый",
+          state: data.status === "Исправно" ? "ok" : data.status === "Профилактика" ? "warn" : data.status === "Требует замены" ? "bad" : "repair",
+          address: data.address,
+          location: data.location,
+          material: "не указан",
+          diameter: "не указан",
+          life: "новая запись",
+          x: 46 + (assets.length % 5) * 7,
+          y: 30 + (assets.length % 4) * 9,
+          description: data.description
+        });
+        renderAssetTable();
+        renderMarkers();
+        showToast("Оборудование добавлено в список");
+      });
+
+      document.getElementById("repairForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+        repairs.unshift({
+          no: `R-${100 + repairs.length + 1}`,
+          asset: data.asset,
+          work: data.work,
+          date: data.date,
+          worker: data.worker,
+          status: data.status
+        });
+        renderRepairs();
+        showToast("Ремонтная заявка добавлена");
+      });
+
+      document.getElementById("logForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+        logs.unshift({ time: data.time, author: data.author, text: data.text });
+        renderLogs();
+        showToast("Запись добавлена в журнал");
+      });
+    }
+
+    document.querySelectorAll(".tabs button").forEach(button => {
+      button.addEventListener("click", () => setView(button.dataset.view));
+    });
+
+    window.addEventListener("hashchange", () => setView(window.location.hash.slice(1) || "dashboard", false));
+
+    document.getElementById("houseSearch").addEventListener("input", renderHouses);
+    document.getElementById("floorSelect").addEventListener("change", event => {
+      document.getElementById("mapTitle").textContent = `Поэтажный план: ${event.target.value.toLowerCase()}`;
+    });
+    document.getElementById("filterBtn").addEventListener("click", () => {
+      renderMarkers();
+      showToast("Фильтр применен");
+    });
+    document.getElementById("systemFilter").addEventListener("change", renderMarkers);
+    document.getElementById("stateFilter").addEventListener("change", renderMarkers);
+    document.getElementById("assetSearch").addEventListener("input", renderAssetTable);
+    document.getElementById("assetSystemFilter").addEventListener("change", renderAssetTable);
+    document.getElementById("assetStatusFilter").addEventListener("change", renderAssetTable);
+    document.getElementById("addAssetTopBtn").addEventListener("click", () => document.querySelector("#assetForm [name='name']").focus());
+    document.getElementById("quickAddBtn").addEventListener("click", () => setView("logs"));
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      renderHouses();
+      renderMarkers();
+      renderInspector();
+      renderAssetTable();
+      renderRepairs();
+      renderLogs();
+      showToast("Данные интерфейса обновлены");
+    });
+    document.querySelectorAll(".reportBtn").forEach(button => {
+      button.addEventListener("click", () => showToast("Отчет сформирован в демонстрационном режиме"));
+    });
+
+    initForms();
+    renderHouses();
+    renderMarkers();
+    renderInspector();
+    renderAssetTable();
+    renderRepairs();
+    renderLogs();
+    setView(window.location.hash.slice(1) || "dashboard", false);
+  </script>
+</body>
+</html>
